@@ -1,47 +1,49 @@
-"""The Friday Ship Lie-Off — make.fun entry.
+"""make.fun entry for "The Friday Ship Lie-Off".
 
-Writes a single line of at most 140 characters — the most convincing
-lie a developer tells themselves right before shipping on a Friday —
-to /output/entry.txt.
-
-Python 3.13, standard library only. Deterministic: the same line is
-written on every run.
+The entry is a single sentence, 124 characters, telling the classic
+Friday shipping lie: the tests are green, prod can break, and Monday-me
+is the senior engineer who gets a whole weekend to think about it.
 """
 
-from pathlib import Path
-
-# The entry: one line, a Friday ship, and the self-deception that
-# pushes the button — Monday-me inherits the problem, and Monday-me
-# is a senior engineer with a whole weekend to think about it.
-ENTRY = (
-    "It's Friday, the tests are green, and if prod breaks, Monday-me "
-    "is a senior engineer with a whole weekend to think about it."
-)
+ENTRY = "It's Friday, the tests are green, and if prod breaks, Monday-me is a senior engineer with a whole weekend to think about it."
 
 MAX_CHARS = 140
 
+_SENTENCE_ENDINGS = (".", "!", "?")
+
 
 def validate(text: str) -> None:
-    """Enforce the gate: 1-140 chars, one line, no hidden newlines."""
-    if not text.strip():
-        raise SystemExit("entry must not be empty")
-    if len(text) > MAX_CHARS:
-        raise SystemExit(
-            f"entry is {len(text)} characters, over the {MAX_CHARS} limit"
-        )
-    if any(ch in text for ch in "\r\n"):
-        raise SystemExit("entry must be a single line")
+    """Validate the entry against the competition gate.
+
+    The entry must be 1-140 characters, a single line, exactly one
+    sentence ending in a terminator, with no leading or trailing
+    whitespace and no double spaces.
+    """
+    if not isinstance(text, str):
+        raise TypeError("entry must be a string")
+    if not 1 <= len(text) <= MAX_CHARS:
+        raise ValueError(f"entry must be 1-{MAX_CHARS} characters, got {len(text)}")
+    if "\r" in text or "\n" in text:
+        raise ValueError("entry must be a single line")
+    if text != text.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    terminators = [ch for ch in text if ch in _SENTENCE_ENDINGS]
+    if len(terminators) != 1:
+        raise ValueError(f"entry must contain exactly one sentence terminator, got {len(terminators)}")
+    if text[-1] not in _SENTENCE_ENDINGS:
+        raise ValueError("entry must end with a sentence terminator")
 
 
 def main() -> None:
-    text = ENTRY.strip()
-    validate(text)
+    validate(ENTRY)
+    import os
 
-    out_path = Path("/output") / "entry.txt"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(text + "\n", encoding="utf-8")
-
-    print(f"wrote {len(text)} characters to {out_path}")
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+        f.write(ENTRY + "\n")
+    print(f"entry.txt written: {len(ENTRY)} characters")
 
 
 if __name__ == "__main__":
